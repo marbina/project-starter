@@ -1,0 +1,40 @@
+[project]
+name = "app"
+version = "0.1.0"
+description = "Created from project-starter"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165",
+    "uvicorn[standard]>=0.38",
+    "pydantic-settings>=2.11",
+    "psycopg[binary,pool]>=3.2",
+    "boto3>=1.40",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-cov>=7.0",
+    "httpx2>=2.16",
+    "ruff>=0.14",
+    "bandit>=1.9",
+    "pip-audit>=2.9",
+    "pre-commit>=4.3",
+    "testcontainers[postgres]>=4.13",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --cov=app --cov-report=term-missing"

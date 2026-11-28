@@ -1,0 +1,34 @@
+# Tier 1 (droplet) deployment. Caddy is the only thing exposed to the internet.
+services:
+  app:
+    # Local: builds from source. Droplet: set IMAGE to the CI-built image, e.g.
+    #   IMAGE=ghcr.io/marbina/<repo>:main docker compose up -d
+    image: ${IMAGE:-app:local}
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    # Bound to localhost only. Docker bypasses UFW, so never use "8000:8000".
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
