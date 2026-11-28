@@ -14,6 +14,18 @@ COPY app ./app
 
 # ---- runtime stage ----
 FROM python:3.13-slim
+# 1. Apply Debian security updates released after the base image was built.
+# 2. Remove pip/setuptools/ensurepip: the app runs from /app/.venv and never needs them,
+#    and their bundled copies (urllib3, msgpack, setuptools) are a common source of CVEs.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/bin/pip* \
+           /usr/local/lib/python3.13/ensurepip \
+           /usr/local/lib/python3.13/site-packages/pip \
+           /usr/local/lib/python3.13/site-packages/pip-* \
+           /usr/local/lib/python3.13/site-packages/setuptools* \
+           /usr/local/lib/python3.13/site-packages/wheel*
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=build --chown=app:app /app /app
