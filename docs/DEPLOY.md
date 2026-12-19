@@ -29,6 +29,12 @@ git archive of `origin/main` → upload → build the image on the server → st
 4. Nginx: copy `deploy/nginx-site.conf.template`, fill in domain and `LIVE_PORT`, enable it, `nginx -t`, reload, then `certbot --nginx -d <domain>` for HTTPS.
 5. First deploy: `scripts/deploy.sh`.
 
+## Uploaded files (DATA_DIR)
+Containers are replaced on every deploy and run read-only, so files the app saves must live in a folder on the server:
+set `DATA_DIR` (e.g. `/opt/<app>/data`) and `DATA_MOUNT` (e.g. `/data`) in deploy.conf, and have the app save files under `DATA_MOUNT`.
+The folder survives deploys and rollbacks. It is NOT a backup: turn on DigitalOcean droplet backups, and keep the storage
+code in one module so it can move to S3-style storage later without touching the rest of the app.
+
 ## Requirements
 - The project has a `Dockerfile` whose app listens on `CONTAINER_PORT` and answers `HEALTH_PATH` with 200.
 - The app works with a read-only file system (writes only to `/tmp`).

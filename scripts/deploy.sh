@@ -73,11 +73,17 @@ scp -q "$TMP/release.tar.gz" "$SSH_HOST:$REMOTE_DIR/releases/$SHA.tar.gz"
 say "Building and swapping on the server"
 ssh -o BatchMode=yes "$SSH_HOST" bash -s -- \
   "$APP_NAME" "$REMOTE_DIR" "$ENV_FILE" "$SHA" "$CONTAINER_PORT" "$LIVE_PORT" "$CANDIDATE_PORT" \
-  "$HEALTH_PATH" "$HEALTH_TIMEOUT" "$KEEP_BACKUPS" <<'REMOTE'
+  "$HEALTH_PATH" "$HEALTH_TIMEOUT" "$KEEP_BACKUPS" "${DATA_DIR:-}" "${DATA_MOUNT:-/data}" "${DATA_UID:-1000}" <<'REMOTE'
 set -euo pipefail
 APP=$1 DIR=$2 ENVF=$3 SHA=$4 CPORT=$5 LPORT=$6 TPORT=$7 HPATH=$8 HTIME=$9 KEEP=${10}
+DATA=${11} DMOUNT=${12} DUID=${13}
 REL="$DIR/releases/$SHA"; IMG="$APP:$SHA"
 [ -f "$ENVF" ] || { echo "Env file $ENVF is missing on the server."; exit 1; }
+VOL=()
+if [ -n "$DATA" ]; then
+  mkdir -p "$DATA"; chown "$DUID:$DUID" "$DATA" 2>/dev/null || true
+  VOL=(-v "$DATA:$DMOUNT")
+fi
 
 rm -rf "$REL"; mkdir -p "$REL"; tar -xzf "$REL.tar.gz" -C "$REL"
 docker build -q -t "$IMG" "$REL" >/dev/null && echo "Built $IMG"
@@ -90,7 +96,7 @@ wait_healthy() { # port seconds
 run_app() { # name port
   docker run -d --name "$1" --restart unless-stopped --env-file "$ENVF" \
     -p "127.0.0.1:$2:$CPORT" --read-only --tmpfs /tmp --security-opt no-new-privileges:true \
-    "$IMG" >/dev/null
+    ${VOL[@]+"${VOL[@]}"} "$IMG" >/dev/null
 }
 
 # Trial copy beside the live one.

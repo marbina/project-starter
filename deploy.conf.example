@@ -14,5 +14,11 @@ HEALTH_PATH=/health             # must return HTTP 200 when the app is ready
 HEALTH_TIMEOUT=60               # seconds to wait for the trial copy to become healthy
 
 PUBLIC_URL=https://my-app.example.org   # used by the smoke test after deploy
+
+# Optional: keep uploaded files on the server across deploys (containers are replaced each deploy).
+# Leave DATA_DIR empty if the app stores nothing on disk.
+DATA_DIR=                       # e.g. /opt/my-app/data  (on the server; created if missing)
+DATA_MOUNT=/data                # where the app sees that folder inside the container
+DATA_UID=1000                   # user id the app runs as in the container (node and most images: 1000)
 MIGRATIONS_DIR=supabase         # deploy refuses if files here changed, unless --migrations-applied
 KEEP_BACKUPS=3                  # old stopped containers to keep for rollback
